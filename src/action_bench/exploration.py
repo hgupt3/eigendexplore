@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import torch
 from eigendexplore import EigenDExplore
 
+from .artifacts import PCAArtifact
 from .catalog import load_basis
 from .hands import load_hand_layout
 
@@ -20,6 +22,7 @@ def load_eigendexplore(
     *,
     side: str = "right",
     k: int | None = None,
+    basis: str | Path | None = None,
     action_joint_names: Sequence[str] | None = None,
     coordinate_scale: torch.Tensor | Sequence[float] | None = None,
     eigen_rms: float = 0.5**0.5,
@@ -41,12 +44,22 @@ def load_eigendexplore(
     wrist/arm channels. IID scales remain supplied by the policy; pair the
     defaults with finger IID sigma sqrt(0.5). ``correlation`` > 0 makes the
     Eigen noise persist across steps (see ``EigenDExplore``).
+
+    ``basis`` is a directory written by ``scripts/fit_pca.py`` for this hand;
+    it replaces the packaged basis, and ``k`` then defaults to the rank that
+    keeps 90% of its variance.
     """
     from .catalog import basis_entry
 
-    entry = basis_entry(hand)
     layout = load_hand_layout(f"{hand}_{side}")
-    artifact = load_basis(hand, side=side)
+    if basis is None:
+        artifact = load_basis(hand, side=side)
+        rank = basis_entry(hand).k if k is None else k
+    else:
+        artifact = PCAArtifact.load(Path(basis), hand_layout=layout)
+        cumulative = torch.cumsum(artifact.explained_variance, 0)
+        k90 = int(torch.searchsorted(cumulative, cumulative.new_tensor(0.9))) + 1
+        rank = k90 if k is None else k
     names = tuple(
         layout.joint_names if action_joint_names is None else action_joint_names
     )
@@ -83,7 +96,7 @@ def load_eigendexplore(
     noise = EigenDExplore.from_pca(
         physical_components,
         artifact.component_std.to(device=device, dtype=dtype),
-        rank=entry.k if k is None else k,
+        rank=rank,
         eigen_rms=eigen_rms,
         spectrum_power=spectrum_power,
         coordinate_scale=scale,

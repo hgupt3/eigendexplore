@@ -19,6 +19,7 @@ action-bench = "action_bench.cli:main"
 
 [project.optional-dependencies]
 spider = ["mujoco==3.7.0"]
+retarget = ["pyarrow>=14", "mcap>=1.1", "mcap-protobuf-support>=0.5", "scipy>=1.10", "smplx>=0.1.28", "huggingface_hub>=2.7"]
 recording = ["numpy>=1.26,<2", "pyrender>=0.1.45", "yourdfpy>=0.0.56", "imageio[ffmpeg]>=2.34"]
 
 [tool.hatch.build.targets.wheel]

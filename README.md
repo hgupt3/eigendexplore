@@ -32,6 +32,7 @@ log_prob = distribution.log_prob(actions)
 - Use this distribution for log-probabilities, entropy, and KL (`noise.policy_kl(...)`). Store the raw, unclamped sampled actions.
 - Actions are absolute joint targets normalized to [-1, 1], in `load_hand_layout("allegro_right").joint_names` order. For another order or extra wrist/arm channels, pass `action_joint_names=`. For other units, pass `coordinate_scale=` (physical units per action unit, one entry per action).
 - Packaged hands: Allegro, Inspire, Schunk, Sharpa, Wuji, XHand. For another hand, install only `./packages/eigendexplore` and use your own PCA: `EigenDExplore.from_pca(components, component_std, rank=k, coordinate_scale=...)`.
+- To build a basis from your own human hand data (MANO keypoints or EgoSuite → robot joints → PCA), see [docs/retargeting.md](docs/retargeting.md).
 
 ### Correlated Eigen noise
 
@@ -152,7 +153,8 @@ Videos appear as `recordings/step_<epoch>.mp4` in the run directory (epoch 0 for
 | --- | --- |
 | `packages/eigendexplore/` | Standalone PyTorch distribution and rl_games integration |
 | `src/action_bench/` | Basis loading, hand layouts, action maps, CLI, benchmark adapters |
-| `src/action_bench/assets/` | Fitted EgoSuite basis per hand |
+| `src/action_bench/assets/` | Fitted EgoSuite basis and retargeting recipe per hand |
+| `src/action_bench/retargeting/`, `scripts/{egosuite_*,retarget,fit_pca}.py` | Build-your-own-basis toolchain ([docs/retargeting.md](docs/retargeting.md)) |
 | `src/action_bench/presets/` | Default settings per benchmark |
 | `taskpacks/` | Task inputs for SPIDER and DeXtreme |
 | `third_party/`, `scripts/setup_benchmark.py` | Pinned benchmark sources, patches, installer |
